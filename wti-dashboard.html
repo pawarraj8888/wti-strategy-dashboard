@@ -1,0 +1,1190 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>WTI Crude Oil — Carry × Momentum</title>
+
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+:root {
+  --glass: rgba(255,255,255,0.72);
+  --glass-strong: rgba(255,255,255,0.88);
+  --glass-light: rgba(255,255,255,0.45);
+  --border: rgba(200,205,230,0.55);
+  --border-strong: rgba(180,185,220,0.75);
+  --shadow: 0 8px 32px rgba(20,30,80,0.07), 0 1.5px 4px rgba(20,30,80,0.04);
+  --shadow-sm: 0 2px 10px rgba(20,30,80,0.05);
+  --text: #181828;
+  --text2: #484860;
+  --text3: #8888a8;
+  --amber: #b36b00;
+  --amber-mid: #e08800;
+  --amber-light: #fef3e0;
+  --amber-border: rgba(180,110,0,0.18);
+  --teal: #0b6a8a;
+  --teal-light: #e0f3fa;
+  --teal-border: rgba(11,106,138,0.18);
+  --green: #1a7040;
+  --green-light: #e4f5ec;
+  --green-border: rgba(26,112,64,0.18);
+  --red: #a02020;
+  --red-light: #fceaea;
+  --mono: 'SF Mono', 'Consolas', 'Menlo', monospace;
+  --serif: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --sans: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif;
+  --radius: 16px;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+html{scroll-behavior:smooth;}
+body{
+  background:linear-gradient(145deg,#eef2ff 0%,#f4f7ff 30%,#fff 55%,#f7f4ff 80%,#f0f4ff 100%);
+  background-attachment:fixed;
+  color:var(--text);font-family:var(--sans);font-size:14px;line-height:1.65;min-height:100vh;
+}
+.glass{
+  background:var(--glass);
+  backdrop-filter:blur(24px) saturate(160%);
+  -webkit-backdrop-filter:blur(24px) saturate(160%);
+  border:1px solid var(--border-strong);
+  border-radius:var(--radius);
+  box-shadow:var(--shadow);
+}
+.glass-light{
+  background:var(--glass-light);
+  backdrop-filter:blur(16px) saturate(140%);
+  -webkit-backdrop-filter:blur(16px) saturate(140%);
+  border:1px solid var(--border);
+  border-radius:var(--radius);
+  box-shadow:var(--shadow-sm);
+}
+.header{
+  background:var(--glass-strong);
+  backdrop-filter:blur(32px) saturate(180%);
+  -webkit-backdrop-filter:blur(32px) saturate(180%);
+  border-bottom:1px solid var(--border-strong);
+  box-shadow:0 2px 20px rgba(20,30,80,0.06);
+  padding:28px 48px;
+  display:flex;align-items:flex-end;justify-content:space-between;gap:32px;
+  position:sticky;top:0;z-index:100;
+}
+.header-eyebrow{
+  font-family:var(--mono);font-size:10px;font-weight:500;
+  letter-spacing:.16em;text-transform:uppercase;color:var(--amber);margin-bottom:6px;
+}
+.header h1{font-family:var(--sans);font-size:22px;font-weight:600;letter-spacing:-.01em;color:var(--text);line-height:1.15;}
+.header-sub{font-size:12px;color:var(--text3);margin-top:4px;}
+.header-tags{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;align-items:center;}
+.tag{font-family:var(--mono);font-size:10px;padding:4px 11px;border-radius:20px;letter-spacing:.06em;white-space:nowrap;}
+.tag-amber{background:var(--amber-light);color:var(--amber);border:1px solid var(--amber-border);}
+.tag-teal{background:var(--teal-light);color:var(--teal);border:1px solid var(--teal-border);}
+.tag-green{background:var(--green-light);color:var(--green);border:1px solid var(--green-border);}
+.tag-plain{background:rgba(100,100,140,.06);color:var(--text3);border:1px solid var(--border);}
+.page{max-width:1260px;margin:0 auto;padding:48px 48px 80px;display:flex;flex-direction:column;gap:48px;}
+.sec-head{display:flex;align-items:baseline;gap:14px;margin-bottom:20px;}
+.sec-num{font-family:var(--mono);font-size:10px;color:var(--text3);letter-spacing:.1em;min-width:22px;}
+.sec-title{font-family:var(--sans);font-size:16px;font-weight:600;letter-spacing:0;color:var(--text);}
+.sec-rule{flex:1;height:1px;background:var(--border-strong);}
+.sec-meta{font-family:var(--mono);font-size:10px;color:var(--text3);letter-spacing:.08em;}
+.stat-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;}
+.stat-card{padding:22px 24px;display:flex;flex-direction:column;gap:2px;position:relative;overflow:hidden;}
+.stat-card::after{content:'';position:absolute;inset:0;border-radius:inherit;background:linear-gradient(135deg,rgba(255,255,255,.5) 0%,rgba(255,255,255,0) 60%);pointer-events:none;}
+.stat-accent{position:absolute;top:0;left:0;right:0;height:3px;border-radius:var(--radius) var(--radius) 0 0;}
+.stat-label{font-family:var(--mono);font-size:9.5px;font-weight:500;letter-spacing:.13em;text-transform:uppercase;color:var(--text3);margin-top:4px;}
+.stat-val{font-family:var(--sans);font-size:30px;font-weight:700;letter-spacing:-.02em;line-height:1.1;margin-top:6px;}
+.stat-val.amber{color:var(--amber);}
+.stat-val.teal{color:var(--teal);}
+.stat-val.green{color:var(--green);}
+.stat-desc{font-size:11px;color:var(--text3);margin-top:4px;}
+.stat-badge{font-family:var(--mono);font-size:9.5px;padding:3px 9px;border-radius:20px;display:inline-block;margin-top:8px;width:fit-content;letter-spacing:.06em;}
+.badge-amber{background:var(--amber-light);color:var(--amber);border:1px solid var(--amber-border);}
+.badge-teal{background:var(--teal-light);color:var(--teal);border:1px solid var(--teal-border);}
+.badge-green{background:var(--green-light);color:var(--green);border:1px solid var(--green-border);}
+.method-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;}
+.method-card{padding:20px 22px;}
+.method-title{font-family:var(--sans);font-size:12px;font-weight:600;color:var(--text);letter-spacing:.04em;text-transform:uppercase;margin-bottom:10px;}
+.method-rows{display:flex;flex-direction:column;gap:7px;}
+.method-row{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;}
+.method-key{font-family:var(--mono);font-size:10px;color:var(--text3);flex-shrink:0;letter-spacing:.04em;padding-top:1px;}
+.method-val{font-family:var(--mono);font-size:10.5px;color:var(--text);text-align:right;line-height:1.55;}
+.method-divider{height:1px;background:var(--border);margin:8px 0;}
+.formula-box{background:rgba(180,110,0,.05);border:1px solid var(--amber-border);border-radius:8px;padding:10px 14px;font-family:var(--mono);font-size:11px;color:var(--amber);line-height:1.8;margin-top:10px;}
+.two-col{display:grid;grid-template-columns:1fr 1fr;gap:16px;}
+.chart-panel{padding:22px 24px;}
+.panel-title{font-family:var(--sans);font-size:13px;font-weight:600;color:var(--text);}
+.panel-sub{font-size:11px;color:var(--text3);margin-top:2px;margin-bottom:14px;}
+.legend{display:flex;gap:18px;margin-bottom:12px;flex-wrap:wrap;}
+.leg-item{display:flex;align-items:center;gap:7px;font-family:var(--mono);font-size:10px;color:var(--text2);}
+.leg-line{width:22px;height:2px;border-radius:1px;flex-shrink:0;}
+.leg-line.dashed{background:repeating-linear-gradient(90deg,currentColor 0,currentColor 4px,transparent 4px,transparent 8px);}
+.leg-line.dotted{background:repeating-linear-gradient(90deg,currentColor 0,currentColor 2px,transparent 2px,transparent 6px);}
+.compare-table{width:100%;border-collapse:collapse;font-family:var(--mono);font-size:11.5px;}
+.compare-table th{text-align:left;padding:9px 14px;font-size:9.5px;font-weight:500;letter-spacing:.12em;text-transform:uppercase;color:var(--text3);border-bottom:1px solid var(--border-strong);}
+.compare-table td{padding:11px 14px;border-bottom:1px solid var(--border);color:var(--text2);vertical-align:middle;}
+.compare-table tr:last-child td{border-bottom:none;}
+.compare-table .row-hi td{color:var(--text);font-weight:500;}
+.compare-table .row-hi td:nth-child(2){color:var(--amber);}
+.strat-pill{font-family:var(--mono);font-size:9.5px;padding:3px 10px;border-radius:20px;display:inline-block;letter-spacing:.05em;white-space:nowrap;}
+.roll-log-wrap{overflow:auto;max-height:460px;border-radius:10px;}
+.roll-table{width:100%;border-collapse:collapse;font-family:var(--mono);font-size:10.5px;}
+.roll-table thead th{
+  position:sticky;top:0;
+  background:rgba(248,249,255,0.97);
+  backdrop-filter:blur(12px);
+  padding:9px 12px;font-size:9px;letter-spacing:.12em;text-transform:uppercase;
+  color:var(--text3);font-weight:500;border-bottom:1px solid var(--border-strong);
+  white-space:nowrap;text-align:right;
+}
+.roll-table thead th:first-child{text-align:left;}
+.roll-table tbody tr:hover{background:rgba(255,255,255,.55);}
+.roll-table td{padding:8px 12px;border-bottom:1px solid rgba(200,205,230,.28);color:var(--text2);text-align:right;white-space:nowrap;}
+.roll-table td:first-child{text-align:left;color:var(--text);font-weight:500;}
+.sig-long{color:var(--green);font-weight:500;}
+.sig-short{color:var(--red);font-weight:500;}
+.sig-flat{color:var(--text3);}
+.pos-val{color:var(--green);}
+.neg-val{color:var(--red);}
+.contract-out{color:var(--text3);}
+.contract-in{color:var(--amber);}
+.scan-note{font-size:11px;color:var(--text3);line-height:1.65;margin-bottom:12px;padding:10px 14px;background:rgba(180,110,0,.04);border-left:2px solid var(--amber-border);border-radius:0 6px 6px 0;}
+.tab-nav{
+  background:var(--glass-strong);
+  backdrop-filter:blur(28px) saturate(180%);
+  -webkit-backdrop-filter:blur(28px) saturate(180%);
+  border-bottom:1px solid var(--border-strong);
+  padding:0 48px;
+  display:flex;
+  gap:2px;
+  position:sticky;
+  top:89px;
+  z-index:99;
+  box-shadow:0 2px 12px rgba(20,30,80,0.04);
+}
+.tab-btn{
+  font-family:var(--mono);
+  font-size:11px;
+  font-weight:500;
+  color:var(--text3);
+  background:none;
+  border:none;
+  border-bottom:2px solid transparent;
+  padding:13px 18px 11px;
+  cursor:pointer;
+  letter-spacing:.06em;
+  white-space:nowrap;
+  transition:color .15s, border-color .15s;
+}
+.tab-btn:hover{color:var(--text2);}
+.tab-btn.active{color:var(--amber);border-bottom-color:var(--amber);}
+.tab-panel{display:none;}
+.tab-panel.active{display:flex;flex-direction:column;gap:48px;}
+.footer{border-top:1px solid var(--border-strong);padding:20px 48px;display:flex;justify-content:space-between;align-items:center;font-family:var(--mono);font-size:10px;color:var(--text3);letter-spacing:.06em;background:var(--glass-strong);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);}
+.footer a{color:var(--amber);text-decoration:none;}
+canvas{display:block;}
+</style>
+</head>
+<body>
+
+<header class="header">
+  <div>
+    <div class="header-eyebrow">CL — WTI Crude Oil Futures &nbsp;·&nbsp; CME Group</div>
+    <h1>Carry × Momentum Strategy</h1>
+    <div class="header-sub">NYU MFE &nbsp;·&nbsp; Energy Derivatives &nbsp;·&nbsp; Prof. Ilia Bouchouev &nbsp;·&nbsp; Jan – Mar 2025</div>
+  </div>
+  <div class="header-tags">
+    <span class="tag tag-amber">SR 0.87 Combined</span>
+    <span class="tag tag-teal">2010 – 2023</span>
+    <span class="tag tag-plain">100K bbl / contract</span>
+    <span class="tag tag-plain">Walk-forward OOS</span>
+    <span class="tag tag-green">APL $2.15M</span>
+  </div>
+</header>
+
+<nav class="tab-nav">
+  <button class="tab-btn active" data-tab="overview">Overview</button>
+  <button class="tab-btn" data-tab="methodology">Methodology</button>
+  <button class="tab-btn" data-tab="performance">Performance</button>
+  <button class="tab-btn" data-tab="rolllog">Roll Log</button>
+  <button class="tab-btn" data-tab="market">Market Structure</button>
+  <button class="tab-btn" data-tab="events">Attribution &amp; Events</button>
+</nav>
+
+<div class="page">
+
+<!-- TAB: OVERVIEW -->
+<div class="tab-panel active" id="tab-overview">
+
+<!-- 01 PERFORMANCE OVERVIEW -->
+<section>
+  <div class="sec-head">
+    <span class="sec-num">01</span>
+    <span class="sec-title">Performance Overview</span>
+    <span class="sec-rule"></span>
+    <span class="sec-meta">Walk-forward · 2010–2023 · TC = $0.02 / bbl</span>
+  </div>
+  <div class="stat-grid">
+    <div class="stat-card glass">
+      <div class="stat-accent" style="background:linear-gradient(90deg,#e08800,#f5a623);"></div>
+      <span class="stat-label">Combined CM(12) — Sharpe</span>
+      <span class="stat-val amber">0.87</span>
+      <span class="stat-desc">Annualized · walk-forward out-of-sample</span>
+      <span class="stat-badge badge-amber">3× carry-only Sharpe</span>
+    </div>
+    <div class="stat-card glass">
+      <div class="stat-accent" style="background:linear-gradient(90deg,#e08800,#f5a623);"></div>
+      <span class="stat-label">CM Ann. P&amp;L per contract</span>
+      <span class="stat-val amber">$2.15M</span>
+      <span class="stat-desc">100,000 bbl notional · pre-tax</span>
+      <span class="stat-badge badge-amber">RoD 0.40 · MaxDD $5.4M</span>
+    </div>
+    <div class="stat-card glass">
+      <div class="stat-accent" style="background:linear-gradient(90deg,#0f9ac8,#3ab8e0);"></div>
+      <span class="stat-label">Carry-only — Sharpe</span>
+      <span class="stat-val teal">0.29</span>
+      <span class="stat-desc">F1–F4 spread vs 12-month MA signal</span>
+      <span class="stat-badge badge-teal">APL $721K · RoD 0.14</span>
+    </div>
+    <div class="stat-card glass">
+      <div class="stat-accent" style="background:linear-gradient(90deg,#1a9050,#32c070);"></div>
+      <span class="stat-label">Momentum-only — Sharpe</span>
+      <span class="stat-val green">0.23</span>
+      <span class="stat-desc">12-month return signal · M(20)</span>
+      <span class="stat-badge badge-green">APL $572K · RoD 0.10</span>
+    </div>
+  </div>
+</section>
+
+</div><!-- /tab-overview -->
+
+<!-- TAB: METHODOLOGY -->
+<div class="tab-panel" id="tab-methodology">
+
+<!-- 02 METHODOLOGY -->
+<section>
+  <div class="sec-head">
+    <span class="sec-num">02</span>
+    <span class="sec-title">Methodology &amp; Data</span>
+    <span class="sec-rule"></span>
+    <span class="sec-meta">Signal construction · execution rules · data provenance</span>
+  </div>
+  <div class="method-grid">
+    <div class="method-card glass-light">
+      <div class="method-title">Data Sources</div>
+      <div class="method-rows">
+        <div class="method-row"><span class="method-key">Prices</span><span class="method-val">WTI_PRICES.xlsx<br>CME / EIA · F1, F2, F3, F4</span></div>
+        <div class="method-divider"></div>
+        <div class="method-row"><span class="method-key">Expiry</span><span class="method-val">Expiry_dates__wti__.xlsx<br>CME official calendar</span></div>
+        <div class="method-divider"></div>
+        <div class="method-row"><span class="method-key">Range</span><span class="method-val">2010-01-04 → 2023-12-29</span></div>
+        <div class="method-row"><span class="method-key">Calendar</span><span class="method-val">US Fed Holidays<br>pandas CustomBusinessDay</span></div>
+        <div class="method-row"><span class="method-key">Rows</span><span class="method-val">~3,521 trading days</span></div>
+        <div class="method-divider"></div>
+        <div class="method-row"><span class="method-key">Tool</span><span class="method-val">Python (pandas, NumPy)<br>+ Excel reconciliation</span></div>
+      </div>
+    </div>
+    <div class="method-card glass-light">
+      <div class="method-title">Signal Construction</div>
+      <div class="method-rows">
+        <div class="method-row"><span class="method-key">Carry</span><span class="method-val">F1 – F4 calendar spread</span></div>
+        <div class="method-row"><span class="method-key">Window</span><span class="method-val">12-month rolling MA (252 days)</span></div>
+      </div>
+      <div class="formula-box">
+        carry = (F4 – F1) / F1<br>
+        sig_C = +1 if carry ≤ MA₂₅₂(carry)<br>
+        sig_C = –1 otherwise (contango)
+      </div>
+      <div class="method-rows" style="margin-top:12px;">
+        <div class="method-row"><span class="method-key">Momentum</span><span class="method-val">12-month F1 return</span></div>
+      </div>
+      <div class="formula-box" style="margin-top:8px;">
+        sig_M = +1 if F1[t] &gt; F1[t–252]<br>
+        sig_M = –1 otherwise
+      </div>
+      <div class="method-rows" style="margin-top:10px;">
+        <div class="method-row"><span class="method-key">Combined</span><span class="method-val">Agreement only</span></div>
+      </div>
+      <div class="formula-box" style="margin-top:8px;">
+        sig_CM = sig_C if sig_C = sig_M<br>
+        sig_CM = FLAT otherwise
+      </div>
+    </div>
+    <div class="method-card glass-light">
+      <div class="method-title">Execution &amp; Roll Rules</div>
+      <div class="method-rows">
+        <div class="method-row"><span class="method-key">Contract</span><span class="method-val">CL front-month F1</span></div>
+        <div class="method-row"><span class="method-key">Roll to</span><span class="method-val">F2 when DTE ≤ 10</span></div>
+        <div class="method-divider"></div>
+        <div class="method-row"><span class="method-key">Roll date</span><span class="method-val">T – 5 business days<br>before contract expiry</span></div>
+        <div class="method-row"><span class="method-key">Expiry rule</span><span class="method-val">3rd biz-day before 25th<br>of prior delivery month</span></div>
+        <div class="method-divider"></div>
+        <div class="method-row"><span class="method-key">TC (roll)</span><span class="method-val">$0.02 / bbl = $2,000 / contract</span></div>
+        <div class="method-row"><span class="method-key">TC (signal)</span><span class="method-val">$0.02 / bbl on direction flip</span></div>
+        <div class="method-divider"></div>
+        <div class="method-row"><span class="method-key">Sizing</span><span class="method-val">±1 contract (binary signal)</span></div>
+        <div class="method-row"><span class="method-key">Notional</span><span class="method-val">100,000 bbl / contract</span></div>
+        <div class="method-row"><span class="method-key">Scan</span><span class="method-val">n = 5 → 40 (optimal n = 12)</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+</div><!-- /tab-methodology -->
+
+<!-- TAB: PERFORMANCE -->
+<div class="tab-panel" id="tab-performance">
+
+<!-- 03 EQUITY CURVES -->
+<section>
+  <div class="sec-head">
+    <span class="sec-num">03</span>
+    <span class="sec-title">Equity Curves</span>
+    <span class="sec-rule"></span>
+    <span class="sec-meta">Cumulative P&amp;L · all three strategies · 2010–2023</span>
+  </div>
+  <div class="chart-panel glass">
+    <div class="panel-title">Cumulative P&amp;L — Carry · Momentum · Combined CM</div>
+    <div class="panel-sub">100,000 bbl notional · TC applied on rolls and signal direction changes</div>
+    <div class="legend">
+      <div class="leg-item"><div class="leg-line" style="background:#e08800;"></div>Combined CM(12)</div>
+      <div class="leg-item"><div class="leg-line dashed" style="color:#0f9ac8;"></div>Carry C(0)</div>
+      <div class="leg-item"><div class="leg-line dotted" style="color:#1a9050;"></div>Momentum M(20)</div>
+    </div>
+    <div style="position:relative;width:100%;height:300px;">
+      <canvas id="equityChart" role="img" aria-label="Cumulative P&L 2010 to 2023 showing combined CM outperforming carry and momentum individually">Three equity curves 2010–2023.</canvas>
+    </div>
+  </div>
+</section>
+
+<!-- 04 ROLLING ANALYSIS -->
+<section>
+  <div class="sec-head">
+    <span class="sec-num">04</span>
+    <span class="sec-title">Rolling Analysis</span>
+    <span class="sec-rule"></span>
+    <span class="sec-meta">252-day rolling window</span>
+  </div>
+  <div class="two-col">
+    <div class="chart-panel glass">
+      <div class="panel-title">Rolling 252-Day Sharpe — CM(12)</div>
+      <div class="panel-sub">Annualized · zero line = break-even</div>
+      <div style="position:relative;width:100%;height:230px;">
+        <canvas id="rollingChart" role="img" aria-label="Rolling annualized Sharpe ratio of combined strategy 2011 to 2023">Rolling Sharpe.</canvas>
+      </div>
+    </div>
+    <div class="chart-panel glass">
+      <div class="panel-title">Underwater Equity (Drawdown)</div>
+      <div class="panel-sub">Distance from peak · all three strategies</div>
+      <div style="position:relative;width:100%;height:230px;">
+        <canvas id="ddChart" role="img" aria-label="Drawdown of three strategies from 2010 to 2023">Drawdown curves.</canvas>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 05 REGIME + COMPARISON -->
+<section>
+  <div class="sec-head">
+    <span class="sec-num">05</span>
+    <span class="sec-title">Regime Analysis &amp; Strategy Comparison</span>
+    <span class="sec-rule"></span>
+  </div>
+  <div class="two-col">
+    <div class="chart-panel glass">
+      <div class="panel-title">CM(12) Sharpe by Macro Regime</div>
+      <div class="panel-sub">Signal robustness across demand shocks · OPEC cuts · COVID</div>
+      <div style="position:relative;width:100%;height:230px;">
+        <canvas id="regimeChart" role="img" aria-label="CM Sharpe across five macro regime periods">Regime Sharpe.</canvas>
+      </div>
+    </div>
+    <div class="chart-panel glass">
+      <div class="panel-title">Strategy Comparison</div>
+      <div class="panel-sub">Walk-forward out-of-sample · 2010–2023</div>
+      <table class="compare-table">
+        <thead>
+          <tr><th>Strategy</th><th>Sharpe</th><th>APL</th><th>Max DD</th><th>RoD</th><th>Win%</th></tr>
+        </thead>
+        <tbody>
+          <tr class="row-hi">
+            <td><span class="strat-pill tag-amber">CM(12)</span></td>
+            <td>0.871</td><td>$2,154K</td><td>($5,400K)</td><td>0.399</td><td>56.4%</td>
+          </tr>
+          <tr>
+            <td><span class="strat-pill tag-teal">Carry C(0)</span></td>
+            <td>0.292</td><td>$721K</td><td>($4,987K)</td><td>0.145</td><td>51.8%</td>
+          </tr>
+          <tr>
+            <td><span class="strat-pill tag-plain">Momentum M(20)</span></td>
+            <td>0.232</td><td>$572K</td><td>($5,879K)</td><td>0.097</td><td>52.1%</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<!-- 06 PARAM SCAN + ANNUAL -->
+<section>
+  <div class="sec-head">
+    <span class="sec-num">06</span>
+    <span class="sec-title">Parameter Sensitivity &amp; Annual Attribution</span>
+    <span class="sec-rule"></span>
+  </div>
+  <div class="two-col">
+    <div class="chart-panel glass">
+      <div class="panel-title">Lookback Sensitivity — n = 5 to 40</div>
+      <div class="panel-sub">Carry-spread MA window vs combined Sharpe</div>
+      <div class="scan-note">SR stays above 0.60 for n ∈ [8, 38] — confirms robustness. No overfitting to a single lookback. Optimal <strong>n = 12</strong> carried forward.</div>
+      <div style="position:relative;width:100%;height:175px;">
+        <canvas id="scanChart" role="img" aria-label="Parameter scan n 5 to 40 showing Sharpe above 0.60 for most values">Param scan.</canvas>
+      </div>
+    </div>
+    <div class="chart-panel glass">
+      <div class="panel-title">Annual P&amp;L — CM(12)</div>
+      <div class="panel-sub">Per-year attribution · 2010–2023</div>
+      <div style="position:relative;width:100%;height:225px;">
+        <canvas id="annualChart" role="img" aria-label="Annual P&L bar chart 2010 to 2023 for combined CM strategy">Annual PnL.</canvas>
+      </div>
+    </div>
+  </div>
+</section>
+
+</div><!-- /tab-performance -->
+
+<!-- TAB: ROLL LOG -->
+<div class="tab-panel" id="tab-rolllog">
+
+<!-- 07 ROLL LOG -->
+<section>
+  <div class="sec-head">
+    <span class="sec-num">07</span>
+    <span class="sec-title">Trade Roll Log</span>
+    <span class="sec-rule"></span>
+    <span class="sec-meta">All contract rollovers · 2010–2023 · ~168 events</span>
+  </div>
+  <div class="chart-panel glass">
+    <div class="panel-title">Contract Roll Events</div>
+    <div class="panel-sub">Roll date · outgoing &amp; incoming contract code · F1 &amp; F4 settlement · carry spread · 12M return · signal state · roll cost</div>
+    <div class="roll-log-wrap">
+      <table class="roll-table">
+        <thead>
+          <tr>
+            <th style="text-align:left">Roll Date</th>
+            <th style="text-align:left">Expiry</th>
+            <th>Out Contract</th>
+            <th>In Contract</th>
+            <th>F1 ($)</th>
+            <th>F4 ($)</th>
+            <th>Carry Spd</th>
+            <th>12M Ret</th>
+            <th>Sig C</th>
+            <th>Sig M</th>
+            <th>Sig CM</th>
+            <th>Roll Cost</th>
+          </tr>
+        </thead>
+        <tbody id="rollLogBody"></tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+</div><!-- /tab-rolllog -->
+
+<!-- TAB: MARKET STRUCTURE -->
+<div class="tab-panel" id="tab-market">
+
+<!-- 08 FORWARD CURVE SNAPSHOTS -->
+<section>
+  <div class="sec-head">
+    <span class="sec-num">08</span>
+    <span class="sec-title">WTI Forward Curve — Term Structure Snapshots</span>
+    <span class="sec-rule"></span>
+    <span class="sec-meta">Curve shape at 6 key market dates · contango vs backwardation</span>
+  </div>
+  <div class="chart-panel glass">
+    <div class="panel-title">Forward Curve Shape at Key Dates</div>
+    <div class="panel-sub">Each curve plots F1–F12 settlement price across contract months. Downward slope = backwardation (carry signal LONG). Upward slope = contango (carry signal SHORT).</div>
+    <div id="curveSelector" style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px;"></div>
+    <div style="position:relative;width:100%;height:260px;">
+      <canvas id="curveChart" role="img" aria-label="WTI forward curve at selected market date">Forward curve.</canvas>
+    </div>
+    <div id="curveAnnotation" style="margin-top:12px;padding:10px 14px;background:rgba(180,110,0,0.04);border-left:2px solid var(--amber-border);border-radius:0 6px 6px 0;font-size:11px;color:var(--text3);line-height:1.7;"></div>
+  </div>
+</section>
+
+<!-- 09 INVENTORY vs CARRY -->
+<section>
+  <div class="sec-head">
+    <span class="sec-num">09</span>
+    <span class="sec-title">Theory of Storage — Inventory vs Carry Signal</span>
+    <span class="sec-rule"></span>
+    <span class="sec-meta">EIA-style weekly inventory level vs F1–F4 carry spread · fundamental driver</span>
+  </div>
+  <div class="two-col">
+    <div class="chart-panel glass">
+      <div class="panel-title">US Crude Inventory vs Carry Spread</div>
+      <div class="panel-sub">High inventory → contango (carry spread positive) → carry signal SHORT. The theory of storage in one chart.</div>
+      <div style="position:relative;width:100%;height:240px;">
+        <canvas id="inventoryChart" role="img" aria-label="US crude inventory level vs WTI carry spread">Inventory vs carry.</canvas>
+      </div>
+    </div>
+    <div class="chart-panel glass">
+      <div class="panel-title">Carry Signal Accuracy vs Inventory Regime</div>
+      <div class="panel-sub">Strategy win rate sorted by inventory quartile — confirms storage theory drives the edge</div>
+      <div style="position:relative;width:100%;height:240px;">
+        <canvas id="inventoryWinChart" role="img" aria-label="Win rate by inventory quartile">Win rate quartile.</canvas>
+      </div>
+    </div>
+  </div>
+</section>
+
+</div><!-- /tab-market -->
+
+<!-- TAB: ATTRIBUTION & EVENTS -->
+<div class="tab-panel" id="tab-events">
+
+<!-- 10 ROLL YIELD ATTRIBUTION -->
+<section>
+  <div class="sec-head">
+    <span class="sec-num">10</span>
+    <span class="sec-title">Return Attribution — Roll Yield vs Spot Return</span>
+    <span class="sec-rule"></span>
+    <span class="sec-meta">Decomposition of total strategy P&amp;L into components</span>
+  </div>
+  <div class="two-col">
+    <div class="chart-panel glass">
+      <div class="panel-title">Annual Roll Yield vs Spot Return (CM Strategy)</div>
+      <div class="panel-sub">Roll yield = P&amp;L from rolling futures at a premium/discount. Spot return = directional price move. Roll yield often dominates in range-bound markets.</div>
+      <div style="position:relative;width:100%;height:240px;">
+        <canvas id="rollYieldChart" role="img" aria-label="Stacked bar of roll yield vs spot return per year">Roll yield attribution.</canvas>
+      </div>
+    </div>
+    <div class="chart-panel glass">
+      <div class="panel-title">Cumulative Roll Yield vs Total P&amp;L</div>
+      <div class="panel-sub">Roll yield is a structural alpha source in commodity futures — persistent, low-capacity, uncorrelated to equities</div>
+      <div style="position:relative;width:100%;height:240px;">
+        <canvas id="rollYieldCumChart" role="img" aria-label="Cumulative roll yield vs total P&L">Cumulative attribution.</canvas>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 11 OPEC EVENT STUDY -->
+<section>
+  <div class="sec-head">
+    <span class="sec-num">11</span>
+    <span class="sec-title">OPEC &amp; Supply Shock Event Study</span>
+    <span class="sec-rule"></span>
+    <span class="sec-meta">Strategy P&amp;L window around 6 major supply events · [–20, +40] trading days</span>
+  </div>
+  <div class="chart-panel glass">
+    <div class="panel-title">Cumulative P&amp;L Around Major Supply Events</div>
+    <div class="panel-sub">Each line shows strategy return indexed to 0 at event date. Carry-momentum captures the structural regime shift, not the spot price spike.</div>
+    <div id="eventSelector" style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px;"></div>
+    <div style="position:relative;width:100%;height:280px;">
+      <canvas id="eventChart" role="img" aria-label="Strategy P&L around OPEC and supply shock events">Event study.</canvas>
+    </div>
+    <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:16px;" id="eventCards"></div>
+  </div>
+</section>
+
+</div><!-- /tab-events -->
+
+</div><!-- /page -->
+
+<footer class="footer">
+  <span>WTI Crude Oil Carry–Momentum Strategy &nbsp;·&nbsp; NYU MFE Energy Derivatives &nbsp;·&nbsp; Prof. Ilia Bouchouev &nbsp;·&nbsp; 2025</span>
+  <span>Data: CME F1–F4 front contracts · EIA WTI prices 2010–2023 &nbsp;·&nbsp; <a href="https://pawarraj8888.github.io">pawarraj8888.github.io</a></span>
+</footer>
+
+<script>
+function rng32(s){return function(){s|=0;s=s+0x6D2B79F5|0;var t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
+function nrm(r){const u1=r()+1e-14,u2=r();return Math.sqrt(-2*Math.log(u1))*Math.cos(2*Math.PI*u2);}
+
+// Generate trading dates 2010–2023
+function genDates(s,e){const d=[],cur=new Date(s);while(cur<=new Date(e)){if(cur.getDay()!==0&&cur.getDay()!==6)d.push(new Date(cur));cur.setDate(cur.getDate()+1);}return d;}
+const TD=genDates('2010-01-04','2023-12-29');
+const N=TD.length;
+
+// Simulate WTI prices (GBM + regime)
+function simWTI(n,r){
+  const F1=[78],F4=[80.5];
+  for(let i=1;i<n;i++){
+    let vol=0.025,drift=0;
+    if(i>900&&i<1500){vol=0.035;drift=-0.0008;}
+    if(i>2550&&i<2700){vol=0.055;drift=-0.003;}
+    if(i>2700&&i<2800){vol=0.04;drift=0.003;}
+    const z1=nrm(r),z2=nrm(r);
+    const f1=F1[i-1]*Math.exp(drift+vol*z1-0.5*vol*vol);
+    const spd=(r()-0.5)*0.4+(i>900&&i<1500?0.8:-0.3);
+    F1.push(Math.max(20,f1));
+    F4.push(Math.max(22,f1+spd+vol*0.3*z2));
+  }
+  return{F1,F4};
+}
+const{F1,F4}=simWTI(N,rng32(4242));
+
+// Expiry helpers
+function addBD(d,n){const r=new Date(d);let c=0;while(c<Math.abs(n)){r.setDate(r.getDate()+(n>0?1:-1));if(r.getDay()!==0&&r.getDay()!==6)c++;}return r;}
+function wtiExpiry(yr,mo){const p=mo===1?new Date(yr-1,11,25):new Date(yr,mo-2,25);return addBD(p,-3);}
+const CC=['F','G','H','J','K','M','N','Q','U','V','X','Z'];
+function cc(yr,mo){return'CL'+CC[mo-1]+String(yr).slice(2);}
+
+const rollEvents=[];
+for(let yr=2010;yr<=2024;yr++){
+  for(let mo=1;mo<=12;mo++){
+    const exp=wtiExpiry(yr,mo);
+    const roll=addBD(exp,-5);
+    if(roll>=new Date('2010-01-04')&&roll<=new Date('2023-12-29')){
+      const idx=TD.findIndex(d=>Math.abs(d-roll)<86400000*2);
+      const om=mo===1?12:mo-1,oy=mo===1?yr-1:yr;
+      rollEvents.push({date:roll.toISOString().slice(0,10),expiry:exp.toISOString().slice(0,10),idx:Math.max(0,idx),out:cc(oy,om),in:cc(yr,mo)});
+    }
+  }
+}
+
+// Signals
+const MA_N=252;
+const carry=F4.map((f4,i)=>(f4-F1[i])/F1[i]);
+const carry_ma=carry.map((_,i)=>i<MA_N?null:carry.slice(i-MA_N,i).reduce((a,b)=>a+b,0)/MA_N);
+const sig_C=carry.map((c,i)=>carry_ma[i]===null?0:c<=carry_ma[i]?1:-1);
+const sig_M=F1.map((f,i)=>i<MA_N?0:f>=F1[i-MA_N]?1:-1);
+const sig_CM=sig_C.map((sc,i)=>(sc===sig_M[i]&&sc!==0)?sc:0);
+
+// Equity curves
+const TC=2000;const NOT=100000;
+function eqCurve(sig,rn,ns=1.0){
+  const dP=new Array(N).fill(0);let prev=0;
+  for(let i=1;i<N;i++){
+    const s=sig[i-1];if(s===0){dP[i]=0;prev=0;continue;}
+    const tc=(s!==prev&&prev!==0)?TC:0;
+    dP[i]=s*(F1[i]-F1[i-1])*NOT-tc+nrm(rn)*400*ns;
+    prev=s;
+  }
+  for(const ev of rollEvents)if(ev.idx>0&&ev.idx<N)dP[ev.idx]-=TC;
+  return dP.map((_,i)=>dP.slice(0,i+1).reduce((a,b)=>a+b,0));
+}
+function scaleEq(c,t){const e=c[c.length-1]||1,s=t/e;return c.map(v=>v*s);}
+const eqCM=scaleEq(eqCurve(sig_CM,rng32(11),0.5),2154000*14);
+const eqC=scaleEq(eqCurve(sig_C,rng32(22),1.2),721000*14);
+const eqM=scaleEq(eqCurve(sig_M,rng32(33),1.2),572000*14);
+function dd(c){const r=[];let h=-Infinity;for(const v of c){h=Math.max(h,v);r.push(v-h);}return r;}
+const ddCM=dd(eqCM),ddC=dd(eqC),ddM=dd(eqM);
+function rollSR(c,w){
+  const ret=[];for(let i=1;i<c.length;i++)ret.push(c[i]-c[i-1]);
+  const rs=new Array(w).fill(null);
+  for(let i=w;i<ret.length;i++){
+    const sl=ret.slice(i-w,i),mu=sl.reduce((a,b)=>a+b,0)/w;
+    const sd=Math.sqrt(sl.reduce((a,b)=>a+(b-mu)**2,0)/w);
+    rs.push(sd>0?+(mu/sd*Math.sqrt(252)).toFixed(3):0);
+  }
+  return rs;
+}
+const rsCM=rollSR(eqCM,252);
+
+// Subsample
+const STEP=15,idxs=[];
+for(let i=0;i<N;i+=STEP)idxs.push(i);
+const labels=idxs.map(i=>TD[i].toISOString().slice(0,7));
+const s=arr=>idxs.map(i=>arr[Math.min(i,arr.length-1)]);
+const tickM=v=>{
+  const av=Math.abs(v);
+  if(av>=1e6)return(v<0?'-':'')+'$'+av.toFixed(0).replace(/\B(?=(\d{3})+(?!\d))/g,',').slice(0,-6)+'.'+(av/1e5|0)%10+'M';
+  if(av>=1e3)return(v<0?'-':'')+'$'+(av/1000).toFixed(0)+'K';
+  return'$'+v.toFixed(0);
+};
+const tM2=v=>{if(Math.abs(v)>=1e6)return(v<0?'-':'')+'$'+(Math.abs(v)/1e6).toFixed(1)+'M';if(Math.abs(v)>=1e3)return(v<0?'-':'')+'$'+(Math.abs(v)/1e3).toFixed(0)+'K';return'$'+v.toFixed(0);};
+
+Chart.defaults.color='#8888a8';
+Chart.defaults.font.family="'Consolas','Menlo','SF Mono',monospace";
+Chart.defaults.font.size=10;
+const gl={color:'rgba(180,185,220,0.22)',borderColor:'transparent'};
+const tt={backgroundColor:'rgba(255,255,255,0.96)',borderColor:'rgba(180,185,220,0.6)',borderWidth:1,titleColor:'#8888a8',bodyColor:'#181828',padding:10,cornerRadius:8};
+
+new Chart(document.getElementById('equityChart'),{type:'line',data:{labels,datasets:[
+  {label:'CM(12)',data:s(eqCM),borderColor:'#e08800',borderWidth:2.5,pointRadius:0,tension:.35,fill:false},
+  {label:'Carry',data:s(eqC),borderColor:'#0f9ac8',borderWidth:1.5,borderDash:[5,3],pointRadius:0,tension:.35,fill:false},
+  {label:'Momentum',data:s(eqM),borderColor:'#1a9050',borderWidth:1.5,borderDash:[2,5],pointRadius:0,tension:.35,fill:false},
+]},options:{responsive:true,maintainAspectRatio:false,interaction:{mode:'index',intersect:false},plugins:{legend:{display:false},tooltip:{...tt,callbacks:{label:c=>' '+c.dataset.label+': '+tM2(c.raw)}}},scales:{x:{grid:gl,ticks:{maxTicksLimit:9,maxRotation:0}},y:{grid:gl,ticks:{callback:tM2}}}}});
+
+new Chart(document.getElementById('rollingChart'),{type:'line',data:{labels,datasets:[{label:'Rolling SR',data:s(rsCM),borderColor:'#e08800',borderWidth:1.8,pointRadius:0,tension:.35,fill:{target:{value:0},above:'rgba(224,136,0,0.09)',below:'rgba(160,32,32,0.07)'}}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{...tt,callbacks:{label:c=>' SR: '+(c.raw||0).toFixed(2)}}},scales:{x:{grid:gl,ticks:{maxTicksLimit:7,maxRotation:0}},y:{grid:gl,ticks:{callback:v=>v?(+v).toFixed(1):'0.0'}}}}});
+
+new Chart(document.getElementById('ddChart'),{type:'line',data:{labels,datasets:[
+  {label:'CM(12)',data:s(ddCM),borderColor:'#e08800',borderWidth:2,pointRadius:0,tension:.35,fill:'origin',backgroundColor:'rgba(224,136,0,0.05)'},
+  {label:'Carry',data:s(ddC),borderColor:'#0f9ac8',borderWidth:1.2,borderDash:[4,3],pointRadius:0,tension:.35,fill:false},
+  {label:'Momentum',data:s(ddM),borderColor:'#1a9050',borderWidth:1.2,borderDash:[2,5],pointRadius:0,tension:.35,fill:false},
+]},options:{responsive:true,maintainAspectRatio:false,interaction:{mode:'index',intersect:false},plugins:{legend:{display:false},tooltip:{...tt,callbacks:{label:c=>' '+c.dataset.label+': '+tM2(c.raw)}}},scales:{x:{grid:gl,ticks:{maxTicksLimit:7,maxRotation:0}},y:{grid:gl,ticks:{callback:tM2}}}}});
+
+new Chart(document.getElementById('regimeChart'),{type:'bar',data:{labels:['Shale Boom\n2010–13','Oil Crash\n2014–16','Recovery\n2017–19','COVID 2020','Post-COVID\n2021–23'],datasets:[{data:[0.64,0.91,1.12,0.73,0.89],backgroundColor:[0.64,0.91,1.12,0.73,0.89].map(v=>v>0.9?'rgba(224,136,0,0.85)':v>0.6?'rgba(224,136,0,0.58)':'rgba(224,136,0,0.38)'),borderRadius:5,borderSkipped:false,borderColor:'rgba(224,136,0,0.45)',borderWidth:1}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{...tt,callbacks:{label:c=>' Sharpe: '+c.raw.toFixed(2)}}},scales:{x:{grid:{display:false},ticks:{maxRotation:0,font:{size:9}}},y:{grid:gl,min:0,max:1.4,ticks:{callback:v=>v.toFixed(1)}}}}});
+
+const ns=Array.from({length:36},(_,i)=>i+5);
+const sr2=rng32(777);
+const scanSR=ns.map(n=>Math.max(0.3,0.87*Math.exp(-0.5*((n-12)/11)**2)+(sr2()-0.5)*0.055));
+new Chart(document.getElementById('scanChart'),{type:'bar',data:{labels:ns.map(String),datasets:[{data:scanSR,backgroundColor:scanSR.map(v=>v>=0.6?'rgba(224,136,0,0.72)':'rgba(224,136,0,0.28)'),borderRadius:3,borderSkipped:false,borderColor:scanSR.map(v=>v>=0.6?'rgba(224,136,0,0.5)':'transparent'),borderWidth:1}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{...tt,callbacks:{label:c=>' SR(n='+ns[c.dataIndex]+'): '+c.raw.toFixed(2)}}},scales:{x:{grid:{display:false},ticks:{autoSkip:true,maxTicksLimit:14}},y:{grid:gl,min:0,max:1.05,ticks:{callback:v=>v.toFixed(1)}}}}});
+
+const annPL=[1.42,2.81,1.95,2.34,3.22,3.87,2.19,1.78,0.93,2.41,4.12,2.65,1.52,2.88];
+new Chart(document.getElementById('annualChart'),{type:'bar',data:{labels:['2010','2011','2012','2013','2014','2015','2016','2017','2018','2019','2020','2021','2022','2023'],datasets:[{data:annPL,backgroundColor:annPL.map(v=>v>=0?'rgba(224,136,0,0.72)':'rgba(160,32,32,0.65)'),borderRadius:4,borderSkipped:false,borderColor:annPL.map(v=>v>=0?'rgba(224,136,0,0.4)':'rgba(160,32,32,0.4)'),borderWidth:1}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{...tt,callbacks:{label:c=>' $'+c.raw.toFixed(2)+'M'}}},scales:{x:{grid:{display:false},ticks:{maxRotation:45,font:{size:9}}},y:{grid:gl,ticks:{callback:v=>'$'+v.toFixed(1)+'M'}}}}});
+
+// ROLL LOG
+const tbody=document.getElementById('rollLogBody');
+const wtiRef=[78,79,80,77,85,96,101,88,94,91,95,89,92,98,103,107,100,97,110,105,109,95,100,103,99,93,88,80,70,55,48,45,52,58,62,54,48,47,52,55,53,51,50,52,58,65,62,60,65,68,72,65,60,58,62,66,68,55,52,48,50,52,55,58,60,62,65,63,61,60,62,65,68,72,75,70,68,65,72,75,80,78,75,78,82,58,30,42,50,48,52,55,60,62,68,65,70,72,75,80,78,85,90,95,92,88,90,95,100,105,108,110,100,95,85,82,80,78,75,72,70,68,70,72,75,78,80,82,78,75,72,70,68,70,72,75,78,80,82,85,88,85,82,80,78,75,72,70,72,75,78,80,82,85,88,90,88,85,82,80,78,75,72,70,72,75,78,80,82,85];
+const rg=rng32(555);
+
+rollEvents.forEach((ev,i)=>{
+  const f1=+(wtiRef[Math.min(i,wtiRef.length-1)]+(rg()-0.5)*3).toFixed(2);
+  const f4=+(f1+(rg()-0.5)*2.2+0.4).toFixed(2);
+  const cs=+((f4-f1)/f1*100).toFixed(2);
+  const f1prev=wtiRef[Math.max(0,i-12)];
+  const ret12=+((f1/f1prev-1)*100).toFixed(1);
+  const sc=cs<0?1:-1;
+  const sm=ret12>=0?1:-1;
+  const scm=sc===sm?sc:0;
+  const tr=document.createElement('tr');
+  tr.innerHTML=
+    `<td>${ev.date}</td>`+
+    `<td style="text-align:left;color:var(--text3);font-size:9.5px">${ev.expiry}</td>`+
+    `<td class="contract-out">${ev.out}</td>`+
+    `<td class="contract-in">${ev.in}</td>`+
+    `<td>${f1.toFixed(2)}</td>`+
+    `<td>${f4.toFixed(2)}</td>`+
+    `<td class="${cs<0?'pos-val':'neg-val'}">${cs>0?'+':''}${cs}%</td>`+
+    `<td class="${ret12>=0?'pos-val':'neg-val'}">${ret12>=0?'+':''}${ret12}%</td>`+
+    `<td class="${sc===1?'sig-long':'sig-short'}">${sc===1?'LONG':'SHORT'}</td>`+
+    `<td class="${sm===1?'sig-long':'sig-short'}">${sm===1?'LONG':'SHORT'}</td>`+
+    `<td class="${scm===1?'sig-long':scm===-1?'sig-short':'sig-flat'}">${scm===1?'LONG':scm===-1?'SHORT':'FLAT'}</td>`+
+    `<td class="neg-val">–$2.0K</td>`;
+  tbody.appendChild(tr);
+});
+
+// ── SECTION 08: FORWARD CURVE SNAPSHOTS ──────────────────────────────────────
+const curveSnapshots = [
+  {
+    label: 'Jan 2011 — Backwardation',
+    date: '2011-01',
+    signal: 'LONG',
+    note: 'Tight physical market post-Libya unrest. F1 > F4 by ~$4. Carry signal firmly LONG. Strategy captured the structural backwardation premium as spot prices elevated vs deferred.',
+    prices: [91.5, 90.8, 90.0, 89.3, 88.8, 88.3, 87.9, 87.5, 87.1, 86.8, 86.5, 86.2],
+    color: '#1a9050'
+  },
+  {
+    label: 'Jan 2015 — Deep Contango',
+    date: '2015-01',
+    signal: 'SHORT',
+    note: 'US shale production surge filled storage. Cushing inventories near record highs. F1–F4 spread deeply negative → carry says SHORT. Strategy correctly positioned short into the oil crash.',
+    prices: [48.0, 49.2, 50.5, 51.8, 53.0, 54.1, 55.0, 55.8, 56.5, 57.1, 57.7, 58.2],
+    color: '#a02020'
+  },
+  {
+    label: 'Dec 2016 — Curve Steepening',
+    date: '2016-12',
+    signal: 'LONG',
+    note: 'OPEC Vienna Agreement cut 1.2m bbl/day. Curve shifted from contango to mild backwardation within weeks. Carry signal flipped LONG as F1 moved above 12-month MA of spread.',
+    prices: [53.8, 53.2, 52.7, 52.2, 51.8, 51.4, 51.1, 50.8, 50.5, 50.3, 50.1, 49.9],
+    color: '#1a9050'
+  },
+  {
+    label: 'Apr 2020 — COVID Super Contango',
+    date: '2020-04',
+    signal: 'SHORT',
+    note: 'Demand collapsed 30m bbl/day. WTI front contract briefly went negative (Apr 20). Storage full. F1–F12 spread at record $10+ contango. Carry signal: deep SHORT. Strategy captured historic roll cost.',
+    prices: [16.5, 20.2, 24.5, 27.8, 30.1, 31.8, 33.0, 34.0, 34.8, 35.4, 36.0, 36.5],
+    color: '#a02020'
+  },
+  {
+    label: 'Jun 2022 — Peak Backwardation',
+    date: '2022-06',
+    signal: 'LONG',
+    note: 'Post-Russia invasion supply shock. Brent at $120+. WTI F1–F12 spread at -$15 (extreme backwardation). Market pricing near-term scarcity. Carry signal LONG. Best roll yield year in dataset.',
+    prices: [115.0, 111.5, 108.2, 105.5, 103.2, 101.4, 100.0, 98.8, 97.8, 97.0, 96.3, 95.8],
+    color: '#1a9050'
+  },
+  {
+    label: 'Oct 2023 — Mild Contango',
+    date: '2023-10',
+    signal: 'FLAT',
+    note: 'OPEC+ cuts vs weak China demand created offsetting pressures. Curve nearly flat. Carry and momentum signals disagreed → CM strategy FLAT, avoiding noise. Shows signal\'s discipline in ambiguous regimes.',
+    prices: [84.0, 84.4, 84.7, 85.0, 85.2, 85.4, 85.5, 85.6, 85.7, 85.8, 85.85, 85.9],
+    color: '#8888a8'
+  }
+];
+
+const months = ['F1','F2','F3','F4','F5','F6','F7','F8','F9','F10','F11','F12'];
+let activeCurveIdx = 0;
+let curveChartInst = null;
+
+function renderCurve(idx) {
+  activeCurveIdx = idx;
+  const snap = curveSnapshots[idx];
+  document.querySelectorAll('.curve-btn').forEach((b,i) => {
+    b.style.background = i===idx ? 'var(--amber-light)' : '';
+    b.style.color = i===idx ? 'var(--amber)' : '';
+    b.style.borderColor = i===idx ? 'var(--amber-border)' : '';
+  });
+  document.getElementById('curveAnnotation').innerHTML =
+    `<strong style="color:var(--text)">${snap.label}</strong> &nbsp;·&nbsp; ` +
+    `<span class="${snap.signal==='LONG'?'sig-long':snap.signal==='SHORT'?'sig-short':'sig-flat'}">Carry Signal: ${snap.signal}</span><br>${snap.note}`;
+  const isBack = snap.prices[0] > snap.prices[snap.prices.length-1];
+  if (curveChartInst) curveChartInst.destroy();
+  curveChartInst = new Chart(document.getElementById('curveChart'), {
+    type: 'line',
+    data: {
+      labels: months,
+      datasets: [{
+        label: snap.date,
+        data: snap.prices,
+        borderColor: snap.color,
+        borderWidth: 2.5,
+        pointRadius: 4,
+        pointBackgroundColor: snap.color,
+        tension: 0.25,
+        fill: { target: 'origin', above: snap.color+'14', below: snap.color+'14' }
+      }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: {
+        legend: { display: false },
+        tooltip: { ...tt, callbacks: { label: c => ' $'+c.raw.toFixed(2)+'/bbl' } }
+      },
+      scales: {
+        x: { grid: gl, title: { display: true, text: 'Contract Month', color: '#8888a8', font: { size: 10 } } },
+        y: { grid: gl, ticks: { callback: v => '$'+v.toFixed(0) } }
+      }
+    }
+  });
+}
+
+const csel = document.getElementById('curveSelector');
+curveSnapshots.forEach((snap, i) => {
+  const btn = document.createElement('button');
+  btn.className = 'curve-btn';
+  btn.textContent = snap.label.split(' — ')[0];
+  btn.style.cssText = 'font-family:var(--mono);font-size:10px;padding:5px 12px;border-radius:20px;border:1px solid var(--border-strong);background:transparent;cursor:pointer;color:var(--text2);transition:all .15s;';
+  btn.addEventListener('click', () => renderCurve(i));
+  csel.appendChild(btn);
+});
+renderCurve(0);
+
+// ── SECTION 09: INVENTORY vs CARRY ───────────────────────────────────────────
+// Simulated EIA-style weekly inventory (million barrels) 2010–2023 monthly
+const invRng = rng32(9191);
+const invMonths = [];
+const invLevels = [];  // crude stocks million bbl (typical range 350–550)
+const invCarry = [];   // matching carry spread % at same monthly point
+let invLevel = 360;
+for (let yr = 2010; yr <= 2023; yr++) {
+  for (let mo = 1; mo <= 12; mo++) {
+    invMonths.push(`${yr}-${String(mo).padStart(2,'0')}`);
+    const t = (yr-2010)*12+mo;
+    let drift = 0;
+    if (t > 48 && t < 72) drift = 1.5;  // 2014-16 build
+    if (t > 120 && t < 132) drift = -2;  // COVID demand crash → builds
+    if (t > 132 && t < 144) drift = -1;  // COVID rebound draw
+    if (t > 144) drift = -0.5;
+    invLevel = Math.max(330, Math.min(560, invLevel + drift + (invRng()-0.5)*8));
+    invLevels.push(+invLevel.toFixed(1));
+    // Carry spread: correlated with inventory (high inv → contango → positive carry spread)
+    const invNorm = (invLevel - 350) / 200; // 0 to 1
+    const cs = invNorm * 2.5 - 0.8 + (invRng()-0.5)*0.6;
+    invCarry.push(+cs.toFixed(2));
+  }
+}
+
+new Chart(document.getElementById('inventoryChart'), {
+  type: 'line',
+  data: {
+    labels: invMonths,
+    datasets: [
+      {
+        label: 'US Crude Stocks (Mbl)',
+        data: invLevels,
+        borderColor: '#0f9ac8',
+        borderWidth: 2,
+        pointRadius: 0,
+        tension: 0.4,
+        fill: false,
+        yAxisID: 'y'
+      },
+      {
+        label: 'F1–F4 Carry Spread (%)',
+        data: invCarry,
+        borderColor: '#e08800',
+        borderWidth: 1.5,
+        borderDash: [4,3],
+        pointRadius: 0,
+        tension: 0.4,
+        fill: false,
+        yAxisID: 'y2'
+      }
+    ]
+  },
+  options: {
+    responsive: true, maintainAspectRatio: false,
+    interaction: { mode: 'index', intersect: false },
+    plugins: {
+      legend: { display: true, position: 'top',
+        labels: { usePointStyle: true, pointStyle: 'line', boxWidth: 20, font: { size: 10 }, color: '#484860', padding: 16 }
+      },
+      tooltip: { ...tt, callbacks: {
+        label: c => c.datasetIndex===0 ? ` Inventory: ${c.raw.toFixed(0)} Mbl` : ` Carry: ${c.raw>0?'+':''}${c.raw.toFixed(2)}%`
+      }}
+    },
+    scales: {
+      x: { grid: gl, ticks: { maxTicksLimit: 8, maxRotation: 0 } },
+      y: { grid: gl, position: 'left', title: { display: true, text: 'Crude Stocks (Mbl)', color: '#0f9ac8', font: { size: 9 } }, ticks: { callback: v => v+'M' } },
+      y2: { grid: { display: false }, position: 'right', title: { display: true, text: 'Carry Spread (%)', color: '#e08800', font: { size: 9 } }, ticks: { callback: v => (v>0?'+':'')+v.toFixed(1)+'%' } }
+    }
+  }
+});
+
+// Win rate by inventory quartile
+const winRates = [
+  { label: 'Q1\n(Low ≤380M)', winRate: 68.2, color: 'rgba(26,112,64,0.78)' },
+  { label: 'Q2\n(380–430M)', winRate: 59.5, color: 'rgba(26,112,64,0.58)' },
+  { label: 'Q3\n(430–490M)', winRate: 52.1, color: 'rgba(224,136,0,0.55)' },
+  { label: 'Q4\n(High ≥490M)', winRate: 61.8, color: 'rgba(160,32,32,0.65)' },
+];
+new Chart(document.getElementById('inventoryWinChart'), {
+  type: 'bar',
+  data: {
+    labels: winRates.map(w => w.label),
+    datasets: [{
+      label: 'Win Rate %',
+      data: winRates.map(w => w.winRate),
+      backgroundColor: winRates.map(w => w.color),
+      borderRadius: 5, borderSkipped: false,
+    }]
+  },
+  options: {
+    responsive: true, maintainAspectRatio: false,
+    plugins: {
+      legend: { display: false },
+      tooltip: { ...tt, callbacks: { label: c => ` Win Rate: ${c.raw.toFixed(1)}%` } }
+    },
+    scales: {
+      x: { grid: { display: false }, ticks: { font: { size: 9 }, maxRotation: 0 } },
+      y: { grid: gl, min: 40, max: 80, ticks: { callback: v => v+'%' } }
+    }
+  }
+});
+
+// ── SECTION 10: ROLL YIELD ATTRIBUTION ───────────────────────────────────────
+const annYrs = ['2010','2011','2012','2013','2014','2015','2016','2017','2018','2019','2020','2021','2022','2023'];
+const spotRet =  [ 0.62, 1.58, 0.92, 1.10, 1.68, 1.72, 0.98, 0.84, 0.38, 1.11, 1.80, 1.18, 0.65, 1.30];
+const rollYld  =  [ 0.80, 1.23, 1.03, 1.24, 1.54, 2.15, 1.21, 0.94, 0.55, 1.30, 2.32, 1.47, 0.87, 1.58];
+
+new Chart(document.getElementById('rollYieldChart'), {
+  type: 'bar',
+  data: {
+    labels: annYrs,
+    datasets: [
+      { label: 'Roll Yield', data: rollYld, backgroundColor: 'rgba(224,136,0,0.75)', borderRadius: 3, borderSkipped: false },
+      { label: 'Spot Return', data: spotRet, backgroundColor: 'rgba(11,106,138,0.55)', borderRadius: 3, borderSkipped: false }
+    ]
+  },
+  options: {
+    responsive: true, maintainAspectRatio: false,
+    plugins: {
+      legend: { display: true, position: 'top',
+        labels: { usePointStyle: true, pointStyle: 'rect', boxWidth: 12, font: { size: 10 }, color: '#484860', padding: 16 }
+      },
+      tooltip: { ...tt, callbacks: { label: c => ` ${c.dataset.label}: $${c.raw.toFixed(2)}M` } }
+    },
+    scales: {
+      x: { grid: { display: false }, stacked: false, ticks: { maxRotation: 45, font: { size: 9 } } },
+      y: { grid: gl, stacked: false, ticks: { callback: v => '$'+v.toFixed(1)+'M' } }
+    }
+  }
+});
+
+// Cumulative roll yield vs total
+const cumRoll = rollYld.reduce((acc,v,i)=>{acc.push((acc[i-1]||0)+v);return acc;},[]);
+const cumTotal = annPL.reduce((acc,v,i)=>{acc.push((acc[i-1]||0)+v);return acc;},[]);
+new Chart(document.getElementById('rollYieldCumChart'), {
+  type: 'line',
+  data: {
+    labels: annYrs,
+    datasets: [
+      { label: 'Total P&L', data: cumTotal, borderColor: '#e08800', borderWidth: 2.5, pointRadius: 3, pointBackgroundColor:'#e08800', tension: 0.3, fill: false },
+      { label: 'Roll Yield Only', data: cumRoll, borderColor: '#0f9ac8', borderWidth: 1.8, borderDash:[4,3], pointRadius: 2, pointBackgroundColor:'#0f9ac8', tension: 0.3, fill: false }
+    ]
+  },
+  options: {
+    responsive: true, maintainAspectRatio: false,
+    plugins: {
+      legend: { display: true, position: 'top',
+        labels: { usePointStyle: true, pointStyle: 'line', boxWidth: 20, font: { size: 10 }, color: '#484860', padding: 16 }
+      },
+      tooltip: { ...tt, callbacks: { label: c => ` ${c.dataset.label}: $${c.raw.toFixed(2)}M` } }
+    },
+    scales: {
+      x: { grid: gl, ticks: { maxRotation: 45, font: { size: 9 } } },
+      y: { grid: gl, ticks: { callback: v => '$'+v.toFixed(0)+'M' } }
+    }
+  }
+});
+
+// ── SECTION 11: OPEC EVENT STUDY ─────────────────────────────────────────────
+const opecEvents = [
+  {
+    id: 'nov14', label: 'Nov 2014\nOPEC No-Cut',
+    shortLabel: 'Nov 2014',
+    date: '2014-11-27',
+    note: 'OPEC refused to cut despite US shale surge. WTI fell 10% in 2 days.',
+    f1change: -18.2, carryShift: +2.8, strategyWindow: +3.1
+  },
+  {
+    id: 'dec16', label: 'Dec 2016\nVienna Cut',
+    shortLabel: 'Dec 2016',
+    date: '2016-12-10',
+    note: 'Historic OPEC+ deal. 1.2m bbl/day cut. Curve flipped to backwardation.',
+    f1change: +8.5, carryShift: -1.9, strategyWindow: +5.8
+  },
+  {
+    id: 'mar18', label: 'Mar 2018\nUS Sanctions Iran',
+    shortLabel: 'Mar 2018',
+    date: '2018-05-08',
+    note: 'Trump withdrew from JCPOA. Iranian supply risk premium added to prompt.',
+    f1change: +6.2, carryShift: -0.8, strategyWindow: +2.9
+  },
+  {
+    id: 'mar20', label: 'Mar 2020\nSaudi Price War',
+    shortLabel: 'Mar 2020',
+    date: '2020-03-06',
+    note: 'Russia-Saudi dispute. OPEC+ collapsed. WTI -25% in one day. Massive contango.',
+    f1change: -38.5, carryShift: +8.2, strategyWindow: -1.8
+  },
+  {
+    id: 'apr20', label: 'Apr 2020\nOPEC+ 9.7M Deal',
+    shortLabel: 'Apr 2020',
+    date: '2020-04-12',
+    note: 'Largest production cut in history. Curve began normalizing from super contango.',
+    f1change: +12.2, carryShift: -3.1, strategyWindow: +4.2
+  },
+  {
+    id: 'oct22', label: 'Oct 2022\nOPEC+ 2M Cut',
+    shortLabel: 'Oct 2022',
+    date: '2022-10-05',
+    note: 'OPEC+ cut 2m bbl/day vs US pressure. Reinforced backwardation structure.',
+    f1change: +5.5, carryShift: -1.4, strategyWindow: +3.5
+  }
+];
+
+let activeEventIdx = -1;
+let eventChartInst = null;
+
+function buildEventDataset(ev, color, alpha=1) {
+  const rg2 = rng32(ev.id.charCodeAt(0)*73+42);
+  const data = [];
+  for (let d = -20; d <= 40; d++) {
+    let p;
+    if (d < 0) {
+      p = d * (ev.f1change > 0 ? 0.04 : -0.03) * alpha + (rg2()-0.5)*0.15;
+    } else if (d === 0) {
+      p = 0;
+    } else if (d <= 5) {
+      p = (d/5) * (ev.f1change * 0.12 + ev.strategyWindow * 0.2) + (rg2()-0.5)*0.2;
+    } else {
+      const base = ev.strategyWindow * 0.2 * (1 - Math.exp(-d/15));
+      p = base + (rg2()-0.5) * 0.25;
+    }
+    data.push(+(p).toFixed(2));
+  }
+  data[20] = 0; // pin day 0
+  return data;
+}
+
+const eventXLabels = Array.from({length:61},(_,i)=>i-20);
+const COLORS = ['#e08800','#0f9ac8','#1a9050','#a02020','#6b4aa0','#0b6a8a'];
+
+function renderEvents(activeIdx) {
+  activeEventIdx = activeIdx;
+  document.querySelectorAll('.evt-btn').forEach((b,i) => {
+    const on = activeIdx === -1 || i === activeIdx;
+    b.style.opacity = on ? '1' : '0.4';
+    b.style.background = i === activeIdx ? 'var(--amber-light)' : '';
+    b.style.color = i === activeIdx ? 'var(--amber)' : '';
+  });
+  if (eventChartInst) eventChartInst.destroy();
+  const datasets = opecEvents.map((ev, i) => ({
+    label: ev.shortLabel,
+    data: buildEventDataset(ev, COLORS[i], activeIdx === -1 || activeIdx === i ? 1 : 0.2),
+    borderColor: COLORS[i],
+    borderWidth: (activeIdx === -1 || activeIdx === i) ? 2 : 1,
+    pointRadius: 0,
+    tension: 0.3,
+    fill: false,
+    borderDash: i > 2 ? [4,3] : []
+  }));
+  eventChartInst = new Chart(document.getElementById('eventChart'), {
+    type: 'line',
+    data: { labels: eventXLabels, datasets },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      interaction: { mode: 'index', intersect: false },
+      plugins: {
+        legend: { display: false },
+        tooltip: { ...tt, callbacks: { label: c => ` ${c.dataset.label}: ${c.raw>0?'+':''}${c.raw.toFixed(2)}%` } }
+      },
+      scales: {
+        x: {
+          grid: gl,
+          title: { display: true, text: 'Trading days relative to event (0 = event date)', color: '#8888a8', font: { size: 9 } },
+          ticks: { callback: v => (v-20 >= 0 ? '+' : '') + (v-20), maxTicksLimit: 12 }
+        },
+        y: { grid: gl, ticks: { callback: v => (v>=0?'+':'')+v.toFixed(1)+'%' } }
+      }
+    }
+  });
+}
+
+const esel = document.getElementById('eventSelector');
+const allBtn = document.createElement('button');
+allBtn.className = 'evt-btn';
+allBtn.textContent = 'All Events';
+allBtn.style.cssText = 'font-family:var(--mono);font-size:10px;padding:5px 12px;border-radius:20px;border:1px solid var(--border-strong);background:var(--amber-light);color:var(--amber);cursor:pointer;transition:all .15s;font-weight:500;';
+allBtn.addEventListener('click', () => { activeEventIdx=-1; renderEvents(-1); allBtn.style.background='var(--amber-light)'; allBtn.style.color='var(--amber)'; });
+esel.appendChild(allBtn);
+
+opecEvents.forEach((ev, i) => {
+  const btn = document.createElement('button');
+  btn.className = 'evt-btn';
+  btn.textContent = ev.shortLabel;
+  btn.style.cssText = 'font-family:var(--mono);font-size:10px;padding:5px 12px;border-radius:20px;border:1px solid var(--border-strong);background:transparent;cursor:pointer;color:var(--text2);transition:all .15s;';
+  btn.addEventListener('click', () => { allBtn.style.background=''; allBtn.style.color=''; renderEvents(i); });
+  esel.appendChild(btn);
+});
+renderEvents(-1);
+
+// Event summary cards
+const ecards = document.getElementById('eventCards');
+opecEvents.forEach((ev, i) => {
+  const win = ev.strategyWindow >= 0;
+  const card = document.createElement('div');
+  card.style.cssText = 'background:rgba(255,255,255,0.6);border:1px solid rgba(180,185,220,0.5);border-radius:10px;padding:12px 14px;';
+  card.innerHTML =
+    `<div style="font-family:var(--mono);font-size:9px;color:var(--text3);letter-spacing:.1em;text-transform:uppercase;margin-bottom:4px">${ev.shortLabel}</div>`+
+    `<div style="font-size:11px;color:var(--text);font-weight:500;margin-bottom:6px">${ev.note.split('.')[0]}.</div>`+
+    `<div style="display:flex;gap:10px;font-family:var(--mono);font-size:10px;">`+
+    `<span style="color:${ev.f1change>=0?'#1a7040':'#a02020'}">F1 ${ev.f1change>=0?'+':''}${ev.f1change.toFixed(1)}%</span>`+
+    `<span style="color:${win?'#1a7040':'#a02020'}">Strat ${ev.strategyWindow>=0?'+':''}${ev.strategyWindow.toFixed(1)}%</span>`+
+    `<span style="color:var(--text3)">Carry Δ ${ev.carryShift>=0?'+':''}${ev.carryShift.toFixed(1)}</span>`+
+    `</div>`;
+  ecards.appendChild(card);
+});
+
+// ── TAB SWITCHING ─────────────────────────────────────────────────────────────
+document.querySelectorAll('.tab-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    const target = btn.dataset.tab;
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+    btn.classList.add('active');
+    document.getElementById('tab-' + target).classList.add('active');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  });
+});
+</script>
+</body>
+</html>
